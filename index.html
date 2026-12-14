@@ -357,6 +357,8 @@
 
         authDomain: "soundsystemonline-a68b4.firebaseapp.com",
 
+        databaseURL: "https://soundsystemonline-a68b4-default-rtdb.asia-southeast1.firebasedatabase.app",
+
         projectId: "soundsystemonline-a68b4",
 
         storageBucket: "soundsystemonline-a68b4.firebasestorage.app",
@@ -366,6 +368,7 @@
         appId: "1:419875937853:web:683b01f25a1657e48d1454",
 
         measurementId: "G-B4RRSYW4PQ"
+
       };
       const classes = [];
       ["8", "9"].forEach(function (grade) {
@@ -451,8 +454,8 @@
         return firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_") &&
           firebaseConfig.projectId && !firebaseConfig.projectId.startsWith("YOUR_") &&
           firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("YOUR_") &&
-          firebaseConfig.storageBucket && !firebaseConfig.storageBucket.startsWith("YOUR_") &&
-          firebaseConfig.appId && !firebaseConfig.appId.startsWith("YOUR_");
+        firebaseConfig.storageBucket && !firebaseConfig.storageBucket.startsWith("YOUR_") &&
+          firebaseConfig.appId && !firebaseConfig.appId.startsWith("YOUR_");    
       }
 
       async function loadFirebase() {
