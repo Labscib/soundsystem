@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10110f">
+  <title>Soundstage — Class Audio</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #10110f;
+      --panel: #181a17;
+      --panel-2: #20221e;
+      --line: #2b2e28;
+      --muted: #92958b;
+      --text: #f2f1e9;
+      --lime: #d3f36b;
+      --lime-dark: #a6c34c;
+      --orange: #ff895c;
+      --radius: 16px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, .dropzone:focus-visible {
+      outline: 2px solid var(--lime);
+      outline-offset: 3px;
+    }
+    .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; padding-bottom: 112px; }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 27px 17px 20px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      background: #141512;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px; margin-bottom: 36px; }
+    .brand-mark {
+      width: 35px; height: 35px; display: grid; place-items: center;
+      color: #141512; background: var(--lime); border-radius: 11px;
+    }
+    .brand-name { font-size: 16px; font-weight: 750; letter-spacing: -.5px; }
+    .brand-sub { margin-top: 2px; color: var(--muted); font-size: 10px; letter-spacing: 1.3px; text-transform: uppercase; }
+    .nav-label { color: #72766d; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; padding: 0 11px; margin-bottom: 10px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-item {
+      width: 100%; display: flex; align-items: center; gap: 11px; padding: 11px 12px;
+      border: 0; border-radius: 10px; background: transparent; color: #b7b9b1;
+      text-align: left; cursor: pointer; transition: background .18s, color .18s;
+    }
+    .nav-item:hover { background: #20221e; color: var(--text); }
+    .nav-item.active { background: #282b23; color: var(--lime); }
+    .nav-item svg { flex: 0 0 auto; }
+    .nav-count { margin-left: auto; color: #85897e; font-size: 11px; }
+    .sidebar-bottom { margin-top: auto; }
+    .tip-card { padding: 14px; border: 1px solid var(--line); background: #191b17; border-radius: 12px; }
+    .tip-title { display: flex; align-items: center; gap: 8px; color: var(--lime); font-size: 12px; font-weight: 700; }
+    .tip-card p { margin: 9px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .keyboard-hint { display: flex; align-items: center; gap: 6px; margin: 15px 3px 0; color: #777a72; font-size: 10px; }
+    kbd { padding: 3px 6px; color: #b8bbb2; border: 1px solid #393c34; border-radius: 5px; background: #20221e; font-family: inherit; }
+
+    .main { min-width: 0; padding: 29px clamp(20px, 4vw, 58px) 32px; max-width: 1500px; width: 100%; margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 39px; }
+    .crumb { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; }
+    .crumb strong { color: #d9dbd2; font-weight: 600; }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #85897f; pointer-events: none; }
+    .search {
+      width: 220px; height: 38px; padding: 0 12px 0 37px; border: 1px solid var(--line);
+      border-radius: 9px; background: #191b18; color: var(--text); outline: 0;
+    }
+    .search::placeholder { color: #777a72; }
+    .search:focus { border-color: #69783f; }
+    .icon-button {
+      width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line);
+      border-radius: 9px; background: #191b18; color: #c1c3ba; cursor: pointer;
+    }
+    .icon-button:hover { border-color: #55594e; color: var(--lime); }
+    .sync-status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #797d73; }
+    .sync-status.live .sync-dot { background: var(--lime); box-shadow: 0 0 9px #d3f36b77; }
+    .eyebrow { color: var(--lime); font-size: 10px; font-weight: 700; letter-spacing: 1.7px; text-transform: uppercase; }
+    h1 { margin: 9px 0 8px; font-size: clamp(29px, 4vw, 43px); letter-spacing: -1.6px; line-height: 1.1; }
+    .intro { max-width: 520px; margin: 0; color: var(--muted); line-height: 1.6; }
+    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+    .hero-actions { display: flex; gap: 9px; flex: 0 0 auto; }
+    .button {
+      height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: #1b1d19;
+      color: #dedfd8; cursor: pointer; transition: .18s;
+    }
+    .button:hover { border-color: #55594e; background: #23251f; }
+    .button.primary { border-color: var(--lime); background: var(--lime); color: #151710; font-weight: 700; }
+    .button.primary:hover { background: #e0ff7b; }
+    .button:disabled { opacity: .4; cursor: not-allowed; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 29px; }
+    .stat { display: flex; align-items: center; gap: 13px; padding: 15px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+    .stat-icon { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; color: var(--lime); background: #292e20; }
+    .stat-value { font-size: 18px; font-weight: 700; letter-spacing: -.5px; }
+    .stat-label { margin-top: 3px; color: var(--muted); font-size: 11px; }
+
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
+    .section-title { font-size: 14px; font-weight: 700; }
+    .section-subtitle { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .sort-label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+    .sort-select { border: 0; background: transparent; color: #d7d9d0; font-size: 11px; outline: 0; }
+    .track-list { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+    .track-head, .track-row { display: grid; grid-template-columns: 38px minmax(150px, 1fr) minmax(90px, .7fr) 100px 86px; align-items: center; column-gap: 13px; padding: 0 17px; }
+    .track-head { min-height: 39px; color: #777b71; border-bottom: 1px solid var(--line); font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .track-row { min-height: 66px; border-bottom: 1px solid #282a25; transition: background .16s; }
+    .track-row:last-child { border-bottom: 0; }
+    .track-row:hover { background: #20221e; }
+    .track-row.current { background: #25291f; }
+    .track-row.current .track-name { color: var(--lime); }
+    .track-index { color: #777a72; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .track-main { min-width: 0; display: flex; align-items: center; gap: 11px; cursor: pointer; }
+    .cover { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; color: #d9ef9c; background: #3a422b; border-radius: 8px; }
+    .cover.orange { color: #ffc2a7; background: #493328; }
+    .cover.purple { color: #d8c0f5; background: #3a3047; }
+    .track-info { min-width: 0; }
+    .track-name { overflow: hidden; color: #e4e5de; font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .track-file { overflow: hidden; margin-top: 4px; color: #85897f; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .track-type { color: #a2a59c; font-size: 11px; }
+    .duration { color: #a2a59c; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .row-action { display: flex; justify-content: flex-end; gap: 5px; }
+    .row-btn { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 7px; background: transparent; color: #777b72; cursor: pointer; }
+    .row-btn:hover { background: #30332b; color: var(--text); }
+    .row-btn.favorite.on { color: var(--orange); }
+    .empty-state { padding: 35px 20px; text-align: center; color: var(--muted); }
+    .empty-state strong { display: block; margin-bottom: 6px; color: #d9dbd2; }
+    .dropzone { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 15px; padding: 13px 15px; border: 1px dashed #41443a; border-radius: 12px; background: #171915; }
+    .dropzone.drag-over { border-color: var(--lime); background: #20251a; }
+    .drop-copy { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .upload-icon { width: 33px; height: 33px; display: grid; place-items: center; color: var(--lime); border-radius: 9px; background: #292e20; }
+    .drop-title { color: #d9dbd2; font-size: 11px; font-weight: 650; }
+    .drop-note { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .dropzone .button { height: 34px; padding: 0 11px; font-size: 11px; white-space: nowrap; }
+    input[type=file] { display: none; }
+
+    .player {
+      position: fixed; z-index: 5; right: 0; bottom: 0; left: 0; min-height: 100px;
+      display: grid; grid-template-columns: minmax(170px, 1fr) minmax(300px, 1.4fr) minmax(180px, 1fr);
+      align-items: center; gap: 24px; padding: 13px clamp(18px, 3vw, 40px);
+      border-top: 1px solid #30322c; background: rgba(22, 24, 21, .97); backdrop-filter: blur(15px);
+    }
+    .now-playing { min-width: 0; display: flex; align-items: center; gap: 12px; }
+    .now-cover { width: 46px; height: 46px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 10px; color: #171a11; background: var(--lime); }
+    .now-info { min-width: 0; }
+    .now-title { overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .now-subtitle { overflow: hidden; margin-top: 5px; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .player-center { width: 100%; max-width: 510px; justify-self: center; }
+    .controls { display: flex; align-items: center; justify-content: center; gap: 17px; }
+    .control-btn { width: 29px; height: 29px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: #a6a99f; cursor: pointer; }
+    .control-btn:hover, .control-btn.active { color: var(--lime); }
+    .control-btn.play { width: 38px; height: 38px; border-radius: 50%; background: var(--lime); color: #161810; }
+    .control-btn.play:hover { background: #e0ff7b; }
+    .timeline { display: grid; grid-template-columns: 32px 1fr 32px; align-items: center; gap: 9px; margin-top: 8px; color: #85897f; font-size: 9px; font-variant-numeric: tabular-nums; }
+    input[type=range] { width: 100%; height: 4px; margin: 0; appearance: none; border-radius: 8px; background: #42453d; cursor: pointer; }
+    input[type=range]::-webkit-slider-thumb { width: 10px; height: 10px; appearance: none; border-radius: 50%; background: var(--lime); }
+    input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--lime); }
+    .player-tools { display: flex; align-items: center; justify-content: flex-end; gap: 15px; }
+    .tool-toggle { display: flex; align-items: center; gap: 7px; color: #a2a59c; font-size: 10px; white-space: nowrap; }
+    .tool-toggle input { accent-color: var(--lime); cursor: pointer; }
+    .volume { display: flex; align-items: center; gap: 9px; width: 120px; color: #a2a59c; }
+    .volume input { width: 78px; }
+    .toast { position: fixed; z-index: 10; right: 22px; bottom: 120px; max-width: min(360px, calc(100vw - 44px)); padding: 11px 15px; border: 1px solid #44483b; border-radius: 10px; background: #24271f; color: #e7e9df; box-shadow: 0 10px 35px #0007; font-size: 12px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    #audio, #video-preview { display: none; }
+    #video-preview.video-active { position: fixed; z-index: 4; right: 22px; bottom: 120px; display: block; width: min(440px, 42vw); max-height: 55vh; aspect-ratio: 16 / 9; border: 1px solid #41443a; border-radius: 14px; background: #080908; object-fit: contain; box-shadow: 0 16px 50px #0009; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 205px minmax(0, 1fr); }
+      .main { padding-right: 22px; padding-left: 22px; }
+      .player { grid-template-columns: minmax(130px, 1fr) minmax(240px, 1.5fr); }
+      .player-tools { display: none; }
+      .track-head, .track-row { grid-template-columns: 28px minmax(130px, 1fr) minmax(65px, .6fr) 70px 67px; column-gap: 8px; padding-right: 12px; padding-left: 12px; }
+    }
+    @media (max-width: 640px) {
+      .app { display: block; padding-bottom: 150px; }
+      .sidebar { position: static; width: 100%; height: auto; padding: 14px 16px 0; border: 0; background: transparent; }
+      .brand { margin: 0 0 15px; padding: 0; }
+      .nav-label, .sidebar-bottom { display: none; }
+      .nav-list { display: flex; overflow-x: auto; padding-bottom: 8px; }
+      .nav-item { width: auto; flex: 0 0 auto; padding: 9px 11px; font-size: 11px; }
+      .nav-count { display: none; }
+      .main { padding: 16px 15px 24px; }
+      .topbar { margin-bottom: 27px; }
+      .crumb { display: none; }
+      .topbar { justify-content: flex-end; }
+      .search { width: min(58vw, 230px); }
+      .sync-status { gap: 0; }
+      .sync-label { display: none; }
+      .hero { align-items: flex-start; flex-direction: column; margin-bottom: 21px; }
+      .hero-actions { width: 100%; }
+      .hero-actions .button { flex: 1; }
+      .stats { gap: 7px; margin-bottom: 23px; }
+      .stat { gap: 8px; padding: 11px 9px; }
+      .stat-icon { width: 29px; height: 29px; }
+      .stat-value { font-size: 15px; }
+      .stat-label { font-size: 9px; }
+      .track-head, .track-row { grid-template-columns: 25px minmax(0, 1fr) 55px; column-gap: 7px; padding: 0 10px; }
+      .track-head > :nth-child(3), .track-head > :nth-child(4), .track-row > :nth-child(3), .track-row > :nth-child(4) { display: none; }
+      .track-head { min-height: 34px; }
+      .track-row { min-height: 61px; }
+      .row-action { gap: 0; }
+      .row-btn { width: 26px; }
+      .dropzone { align-items: flex-start; flex-direction: column; }
+      .dropzone .button { align-self: flex-end; }
+      .player { min-height: 136px; grid-template-columns: 1fr; gap: 8px; padding: 10px 16px 13px; }
+      .now-playing { grid-row: 1; }
+      .now-cover { width: 37px; height: 37px; }
+      .player-center { grid-row: 2; }
+      .controls { gap: 21px; }
+      .timeline { margin-top: 5px; }
+      .toast { bottom: 145px; }
+      #video-preview.video-active { right: 14px; bottom: 150px; width: min(300px, calc(100vw - 28px)); max-height: 38vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 10v4m4-8v12m4-16v20m4-14v8m4-11v14" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>
+        </div>
+        <div><div class="brand-name">soundstage</div><div class="brand-sub">class audio desk</div></div>
+      </div>
+      <div class="nav-label">Your folders</div>
+      <nav class="nav-list" aria-label="Audio folders">
+        <button class="nav-item active" data-folder="Penampilan">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m10 12 5 3-5 3v-6Z" fill="currentColor"/></svg>
+          <span>Penampilan</span><span class="nav-count" id="count-penampilan">0</span>
+        </button>
+        <button class="nav-item" data-folder="Fashion Show">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m10 12 5 3-5 3v-6Z" fill="currentColor"/></svg>
+          <span>Fashion Show</span><span class="nav-count" id="count-fashion">0</span>
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="tip-card">
+          <div class="tip-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 18h6m-5 4h4m-2-20a7 7 0 0 0-4 12.75c.6.43 1 1.09 1 1.8v.45h6v-.45c0-.71.4-1.37 1-1.8A7 7 0 0 0 12 2Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Quick tip</div>
+          <p>Drop audio or MP4 video onto the list. Name files with a class (like <b>8A</b>) to sort them into the right place.</p>
+        </div>
+        <div class="keyboard-hint"><kbd>Space</kbd> play / pause <kbd>←</kbd><kbd>→</kbd> seek</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb"><span>Library</span><span aria-hidden="true">/</span><strong id="crumb-folder">Penampilan</strong></div>
+        <div class="top-actions">
+          <label class="search-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <input id="search" class="search" type="search" placeholder="Search classes..." aria-label="Search classes">
+          </label>
+          <button class="icon-button" id="help-button" aria-label="Show shortcuts" title="Shortcuts">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M9.6 9a2.45 2.45 0 1 1 4.18 1.74c-.98.98-1.78 1.33-1.78 2.76m0 3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+          <div class="sync-status" id="sync-status" title="Shared live room status"><span class="sync-dot"></span><span class="sync-label">Local only</span></div>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div>
+          <div class="eyebrow">One stage. Every class.</div>
+          <h1 id="page-title">Penampilan</h1>
+          <p class="intro">All your class audio, ready when the curtain goes up. Add tracks, line them up, and run the show from one place.</p>
+        </div>
+        <div class="hero-actions">
+          <button class="button" id="room-button" title="Start a shared online room">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18" stroke="currentColor" stroke-width="1.7"/></svg>Start live room
+          </button>
+          <button class="button" id="shuffle-all">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M16 3h5v5m-18 8 5-5m4-2 4-4m0 0h5m-5 0v5m-13-7 5 5m8 6 2 2m0 0h5m-5 0v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Shuffle
+          </button>
+          <button class="button primary" id="add-audio">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add media
+          </button>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Library summary">
+        <div class="stat"><div class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M9 18V5l12-2v13M9 18c0 1.1-1.57 2-3.5 2S2 19.1 2 18s1.57-2 3.5-2S9 16.9 9 18Zm12-2c0 1.1-1.57 2-3.5 2S14 17.1 14 16s1.57-2 3.5-2 3.5.9 3.5 2ZM9 9l12-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="stat-value" id="stat-tracks">0</div><div class="stat-label">tracks ready</div></div></div>
+        <div class="stat"><div class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 3v18m9-9H3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/></svg></div><div><div class="stat-value" id="stat-classes">14</div><div class="stat-label">classes in folder</div></div></div>
+        <div class="stat"><div class="stat-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div><div><div class="stat-value" id="stat-time">0 min</div><div class="stat-label">total play time</div></div></div>
+      </section>
+
+      <section aria-labelledby="list-title">
+        <div class="section-heading">
+          <div><div class="section-title" id="list-title">Class playlist</div><div class="section-subtitle" id="list-subtitle">14 classes · audio appears here when added</div></div>
+          <label class="sort-label">Sort <select class="sort-select" id="sort"><option value="class">Class order</option><option value="name">Name</option><option value="ready">Ready first</option><option value="favorites">Favorites first</option></select></label>
+        </div>
+        <div class="track-list" id="track-list">
+          <div class="track-head"><span>#</span><span>Class / track</span><span>Folder</span><span>Length</span><span></span></div>
+          <div id="rows"></div>
+        </div>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop audio or MP4 files, or choose files to add">
+          <div class="drop-copy">
+            <div class="upload-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><div class="drop-title">Bring your media to the stage</div><div class="drop-note">MP3, WAV, M4A, OGG, AAC, MP4 · files stay on this device</div></div>
+          </div>
+          <button class="button" id="browse-audio">Browse files</button>
+        </div>
+        <input id="file-input" type="file" accept="audio/*,video/mp4,.mp3,.wav,.m4a,.ogg,.aac,.mp4" multiple>
+      </section>
+    </main>
+  </div>
+
+  <footer class="player" aria-label="Media player">
+    <div class="now-playing">
+      <div class="now-cover"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M4 10v4m4-8v12m4-16v20m4-14v8m4-11v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div class="now-info"><div class="now-title" id="now-title">Nothing playing</div><div class="now-subtitle" id="now-subtitle">Choose a class track to begin</div></div>
+    </div>
+    <div class="player-center">
+      <div class="controls">
+        <button class="control-btn" id="shuffle" aria-label="Shuffle" title="Shuffle"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M16 3h5v5m-18 8 5-5m4-2 4-4m0 0h5m-5 0v5m-13-7 5 5m8 6 2 2m0 0h5m-5 0v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="control-btn" id="previous" aria-label="Previous track" title="Previous track"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M6 5v14m13-13L8 12l11 6V6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+        <button class="control-btn play" id="play-pause" aria-label="Play" title="Play / pause"><svg id="play-icon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8c0-.76.83-1.23 1.49-.84l11.06 6.72a1.55 1.55 0 0 1 0 2.64L8.49 20.04A.98.98 0 0 1 7 19.2V4.8Z"/></svg></button>
+        <button class="control-btn" id="next" aria-label="Next track" title="Next track"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M18 5v14M5 6l11 6-11 6V6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+        <button class="control-btn" id="repeat" aria-label="Repeat off" title="Repeat off"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="timeline">
+        <span id="current-time">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek through track"><span id="duration">0:00</span>
+      </div>
+    </div>
+    <div class="player-tools">
+      <label class="tool-toggle" title="Fade audio at the start and end"><input type="checkbox" id="fade-toggle" checked> Fade</label>
+      <label class="volume" title="Volume"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 4a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></label>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <audio id="audio" preload="metadata"></audio>
+  <video id="video-preview" preload="metadata" playsinline aria-label="Video preview"></video>
+
+  <script>
+    (function () {
+      "use strict";
+      const firebaseConfig = {
+        apiKey: "YOUR_FIREBASE_API_KEY",
+        authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+        databaseURL: "https://YOUR_DATABASE_NAME.firebaseio.com",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_STORAGE_BUCKET",
+        appId: "YOUR_FIREBASE_APP_ID"
+      };
+      const classes = [];
+      ["8", "9"].forEach(function (grade) {
+        "ABCDEFG".split("").forEach(function (section) {
+          classes.push(grade + section);
+        });
+      });
+      const folders = ["Penampilan", "Fashion Show"];
+      const tracks = [];
+      folders.forEach(function (folder) {
+        classes.forEach(function (className) {
+          tracks.push({ id: folder + "-" + className, folder: folder, className: className, file: null, url: null, cloudUrl: null, storagePath: null, favorite: false, duration: 0 });
+        });
+      });
+      const audioPlayer = document.getElementById("audio");
+      const videoPlayer = document.getElementById("video-preview");
+      let audio = audioPlayer;
+      const rows = document.getElementById("rows");
+      const fileInput = document.getElementById("file-input");
+      const toast = document.getElementById("toast");
+      let activeFolder = "Penampilan";
+      let currentTrack = null;
+      let fadeTimer = null;
+      let toastTimer = null;
+      let isShuffled = false;
+      let repeatMode = 0;
+      let sortMode = "class";
+      const fadeDuration = 1500;
+      const clientId = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(function (value) { return value.toString(16).padStart(2, "0"); }).join("");
+      let firebaseSdk = null;
+      let firebaseDatabase = null;
+      let firebaseStorage = null;
+      let roomId = null;
+      let roomConnected = false;
+      let roomConnecting = false;
+      let applyingRemoteControl = false;
+      let activeControllerId = null;
+      let pendingRemoteControl = null;
+      let remoteControlVersion = 0;
+
+      const icons = {
+        play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8c0-.76.83-1.23 1.49-.84l11.06 6.72a1.55 1.55 0 0 1 0 2.64L8.49 20.04A.98.98 0 0 1 7 19.2V4.8Z"/></svg>',
+        pause: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM15 5h4v14h-4z"/></svg>',
+        music: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M9 18V5l12-2v13M9 18c0 1.1-1.57 2-3.5 2S2 19.1 2 18s1.57-2 3.5-2S9 16.9 9 18Zm12-2c0 1.1-1.57 2-3.5 2S14 17.1 14 16s1.57-2 3.5-2 3.5.9 3.5 2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        heart: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+        upload: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      };
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (char) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+        });
+      }
+
+      function formatTime(seconds) {
+        if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return mins + ":" + String(secs).padStart(2, "0");
+      }
+
+      function isVideoFile(file) {
+        return file.type === "video/mp4" || /\.mp4$/i.test(file.name);
+      }
+
+      function notify(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2800);
+      }
+
+      function setSyncStatus(message, isLive) {
+        const status = document.getElementById("sync-status");
+        status.classList.toggle("live", Boolean(isLive));
+        status.querySelector(".sync-label").textContent = message;
+        status.title = isLive
+          ? "Anyone with this room link can control playback and upload media."
+          : "Live sync is not connected.";
+      }
+
+      function hasFirebaseConfig() {
+        return firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_") &&
+          firebaseConfig.projectId && !firebaseConfig.projectId.startsWith("YOUR_") &&
+          firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("YOUR_") &&
+          firebaseConfig.storageBucket && !firebaseConfig.storageBucket.startsWith("YOUR_") &&
+          firebaseConfig.appId && !firebaseConfig.appId.startsWith("YOUR_");
+      }
+
+      async function loadFirebase() {
+        if (!hasFirebaseConfig()) throw new Error("Add your Firebase web app settings to firebaseConfig in index.html.");
+        if (firebaseSdk) return firebaseSdk;
+        const version = "10.12.2";
+        const modules = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/" + version + "/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/" + version + "/firebase-database.js"),
+          import("https://www.gstatic.com/firebasejs/" + version + "/firebase-storage.js")
+        ]);
+        const app = modules[0].initializeApp(firebaseConfig);
+        firebaseDatabase = modules[1].getDatabase(app);
+        firebaseStorage = modules[2].getStorage(app);
+        firebaseSdk = {
+          ref: modules[1].ref,
+          set: modules[1].set,
+          update: modules[1].update,
+          onValue: modules[1].onValue,
+          onDisconnect: modules[1].onDisconnect,
+          serverTimestamp: modules[1].serverTimestamp,
+          storageRef: modules[2].ref,
+          uploadBytesResumable: modules[2].uploadBytesResumable,
+          getDownloadURL: modules[2].getDownloadURL
+        };
+        return firebaseSdk;
+      }
+
+      function createRoomId() {
+        const bytes = crypto.getRandomValues(new Uint8Array(24));
+        return btoa(String.fromCharCode.apply(null, bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+      }
+
+      function updateRoomUrl(id) {
+        const url = new URL(location.href);
+        url.hash = "room=" + id;
+        history.replaceState(null, "", url);
+      }
+
+      function copyRoomLink() {
+        navigator.clipboard.writeText(location.href).then(function () {
+          notify("Invite link copied. Anyone with it can control this room.");
+        }).catch(function () {
+          notify("Couldn't copy automatically. Copy the room URL from your address bar.");
+        });
+      }
+
+      async function connectToRoom(id, createNewRoom) {
+        if (roomConnecting) return;
+        if (!/^[A-Za-z0-9_-]{32}$/.test(id)) throw new Error("This room link is invalid.");
+        setSyncStatus("Connecting…", false);
+        roomConnecting = true;
+        let api;
+        try {
+          api = await loadFirebase();
+        } catch (error) {
+          roomConnecting = false;
+          throw error;
+        }
+        roomId = id;
+        roomConnecting = false;
+        updateRoomUrl(id);
+        document.getElementById("room-button").textContent = "Copy invite link";
+        document.getElementById("room-button").title = "Copy the shared room link";
+
+        api.onValue(api.ref(firebaseDatabase, "rooms/" + id + "/tracks"), function (snapshot) {
+          const sharedTracks = snapshot.val() || {};
+          Object.keys(sharedTracks).forEach(function (trackId) {
+            const shared = sharedTracks[trackId];
+            const track = tracks.find(function (item) { return item.id === trackId; });
+            if (!track || !shared || !shared.fileName || !shared.url) return;
+            const hasLocalFile = typeof File !== "undefined" && track.file instanceof File &&
+              (track.cloudUrl === shared.url || track.cloudUrl === null);
+            track.favorite = Boolean(shared.favorite);
+            track.duration = Number(shared.duration) || 0;
+            track.storagePath = shared.storagePath || null;
+            track.cloudUrl = shared.url;
+            if (!hasLocalFile) {
+              track.file = { name: shared.fileName, type: shared.contentType || "" };
+              track.url = shared.url;
+            }
+          });
+          render();
+          if (pendingRemoteControl) applySharedControl(pendingRemoteControl);
+        }, function (error) {
+          setSyncStatus("Sync error", false);
+          notify("Couldn't sync the shared library: " + error.message);
+        });
+
+        api.onValue(api.ref(firebaseDatabase, "rooms/" + id + "/control"), function (snapshot) {
+          const control = snapshot.val();
+          if (!control) return;
+          activeControllerId = control.clientId || null;
+          if (control.clientId !== clientId) applySharedControl(control);
+        }, function (error) {
+          setSyncStatus("Sync error", false);
+          notify("Couldn't sync mixer controls: " + error.message);
+        });
+
+        api.onValue(api.ref(firebaseDatabase, "rooms/" + id + "/presence"), function (snapshot) {
+          const count = Object.keys(snapshot.val() || {}).length;
+          setSyncStatus("Live · " + count + (count === 1 ? " operator" : " operators"), true);
+        }, function (error) {
+          setSyncStatus("Presence unavailable", false);
+          notify("Couldn't read operator presence: " + error.message);
+        });
+
+        api.onValue(api.ref(firebaseDatabase, ".info/connected"), function (snapshot) {
+          if (!snapshot.val()) {
+            roomConnected = false;
+            setSyncStatus("Reconnecting…", false);
+            return;
+          }
+          roomConnected = true;
+          const presenceRef = api.ref(firebaseDatabase, "rooms/" + id + "/presence/" + clientId);
+          api.onDisconnect(presenceRef).remove().then(function () {
+            return api.set(presenceRef, { label: "Operator " + clientId.slice(-4), connectedAt: api.serverTimestamp() });
+          }).catch(function (error) {
+            notify("Couldn't publish operator presence: " + error.message);
+          });
+        }, function (error) {
+          roomConnected = false;
+          setSyncStatus("Offline", false);
+          notify("Firebase connection failed: " + error.message);
+        });
+
+        if (createNewRoom) {
+          tracks.forEach(function (track) {
+            if (typeof File !== "undefined" && track.file instanceof File) uploadTrackToRoom(track, track.file);
+          });
+        }
+      }
+
+      async function startOrShareRoom() {
+        if (roomId) {
+          copyRoomLink();
+          return;
+        }
+        try {
+          await connectToRoom(createRoomId(), true);
+          notify("Live room ready. Share the invite link with your operator.");
+        } catch (error) {
+          setSyncStatus("Setup needed", false);
+          notify(error.message);
+        }
+      }
+
+      function writeSharedTrack(track) {
+        if (!roomId || !track.cloudUrl || !firebaseSdk) return;
+        const record = {
+          fileName: track.file.name,
+          contentType: track.file.type || "application/octet-stream",
+          url: track.cloudUrl,
+          storagePath: track.storagePath || "",
+          duration: Number(track.duration) || 0,
+          favorite: Boolean(track.favorite),
+          updatedAt: firebaseSdk.serverTimestamp()
+        };
+        firebaseSdk.set(firebaseSdk.ref(firebaseDatabase, "rooms/" + roomId + "/tracks/" + track.id), record).catch(function (error) {
+          notify("Couldn't save shared track details: " + error.message);
+        });
+      }
+
+      function writeSharedFavorite(track) {
+        if (!roomId || !track.cloudUrl || !firebaseSdk) return;
+        firebaseSdk.update(firebaseSdk.ref(firebaseDatabase, "rooms/" + roomId + "/tracks/" + track.id), {
+          favorite: Boolean(track.favorite)
+        }).catch(function (error) {
+          notify("Couldn't sync favorite: " + error.message);
+        });
+      }
+
+      async function uploadTrackToRoom(track, file) {
+        if (!roomId || !firebaseSdk) return;
+        if (file.size > 250 * 1024 * 1024) {
+          notify(file.name + " is over the 250 MB per-file room limit.");
+          return;
+        }
+        try {
+          const contentType = file.type || (isVideoFile(file) ? "video/mp4" : "audio/mpeg");
+          const safeName = file.name.replace(/[^\w.-]+/g, "_");
+          const path = "rooms/" + roomId + "/" + encodeURIComponent(track.id) + "/" + Date.now() + "_" + clientId + "_" + safeName;
+          const destination = firebaseSdk.storageRef(firebaseStorage, path);
+          const task = firebaseSdk.uploadBytesResumable(destination, file, { contentType: contentType });
+          setSyncStatus("Uploading " + track.className, true);
+          await new Promise(function (resolve, reject) {
+            task.on("state_changed", function (snapshot) {
+              const percent = Math.round(snapshot.bytesTransferred / snapshot.totalBytes * 100);
+              setSyncStatus("Uploading " + percent + "%", true);
+            }, reject, resolve);
+          });
+          track.storagePath = path;
+          track.cloudUrl = await firebaseSdk.getDownloadURL(task.snapshot.ref);
+          writeSharedTrack(track);
+          setSyncStatus("Live", true);
+          notify(track.className + " media uploaded to the shared room.");
+        } catch (error) {
+          setSyncStatus("Upload failed", false);
+          notify("Couldn't upload " + file.name + ": " + error.message);
+        }
+      }
+
+      function writeSharedControl(playing) {
+        if (!roomId || !firebaseSdk || applyingRemoteControl) return;
+        activeControllerId = clientId;
+        const control = {
+          clientId: clientId,
+          trackId: currentTrack ? currentTrack.id : null,
+          playing: Boolean(playing),
+          currentTime: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+          volume: Number(document.getElementById("volume").value),
+          fade: document.getElementById("fade-toggle").checked,
+          shuffle: isShuffled,
+          repeat: repeatMode,
+          updatedAt: firebaseSdk.serverTimestamp()
+        };
+        firebaseSdk.set(firebaseSdk.ref(firebaseDatabase, "rooms/" + roomId + "/control"), control).catch(function (error) {
+          notify("Couldn't sync mixer controls: " + error.message);
+        });
+      }
+
+      function applySharedControl(control) {
+        pendingRemoteControl = control;
+        if (control.clientId === clientId) return;
+        const track = control.trackId && tracks.find(function (item) { return item.id === control.trackId; });
+        if (control.trackId && (!track || !track.file || !track.url)) return;
+        const nextVersion = ++remoteControlVersion;
+        applyingRemoteControl = true;
+        if (track && activeFolder !== track.folder) {
+          activeFolder = track.folder;
+          document.querySelectorAll(".nav-item").forEach(function (item) {
+            item.classList.toggle("active", item.dataset.folder === activeFolder);
+          });
+        }
+        if (typeof control.volume === "number") {
+          document.getElementById("volume").value = String(control.volume);
+          audio.volume = control.volume;
+        }
+        if (typeof control.fade === "boolean") document.getElementById("fade-toggle").checked = control.fade;
+        if (typeof control.shuffle === "boolean") {
+          isShuffled = control.shuffle;
+          document.getElementById("shuffle").classList.toggle("active", isShuffled);
+        }
+        if (Number.isInteger(control.repeat)) {
+          repeatMode = Math.max(0, Math.min(2, control.repeat));
+          const repeatButton = document.getElementById("repeat");
+          const labels = ["Repeat off", "Repeat all", "Repeat one"];
+          repeatButton.setAttribute("aria-label", labels[repeatMode]);
+          repeatButton.title = labels[repeatMode];
+          repeatButton.classList.toggle("active", repeatMode !== 0);
+        }
+        if (track && currentTrack !== track) selectTrack(track, false, true);
+        const player = audio;
+        const synchronizePosition = function () {
+          if (nextVersion !== remoteControlVersion) return;
+          if (Number.isFinite(control.currentTime) && Number.isFinite(player.duration)) {
+            const elapsed = control.playing && Number.isFinite(control.updatedAt) ? Math.max(0, (Date.now() - control.updatedAt) / 1000) : 0;
+            const targetTime = Math.min(player.duration, control.currentTime + elapsed);
+            if (Math.abs(player.currentTime - targetTime) > 1.5) player.currentTime = targetTime;
+          }
+          if (control.playing && player.paused) {
+            if (document.getElementById("fade-toggle").checked) fadeInPlay();
+            else player.play().catch(function () { notify("Tap Play to allow synchronized playback in this browser."); });
+          } else if (!control.playing && !player.paused) {
+            player.pause();
+          }
+          pendingRemoteControl = null;
+        };
+        if (track && player.readyState < 1) {
+          player.addEventListener("loadedmetadata", synchronizePosition, { once: true });
+        } else {
+          synchronizePosition();
+        }
+        applyingRemoteControl = false;
+      }
+
+      function currentFolderTracks() {
+        const query = document.getElementById("search").value.trim().toLowerCase();
+        let list = tracks.filter(function (track) {
+          return track.folder === activeFolder && (!query || track.className.toLowerCase().includes(query) || (track.file && track.file.name.toLowerCase().includes(query)));
+        });
+        if (sortMode === "name") list.sort(function (a, b) { return a.className.localeCompare(b.className); });
+        if (sortMode === "ready") list.sort(function (a, b) { return Number(Boolean(b.file)) - Number(Boolean(a.file)) || a.className.localeCompare(b.className); });
+        if (sortMode === "favorites") list.sort(function (a, b) { return Number(b.favorite) - Number(a.favorite) || a.className.localeCompare(b.className); });
+        return list;
+      }
+
+      function render() {
+        const visibleTracks = currentFolderTracks();
+        const ready = tracks.filter(function (track) { return Boolean(track.file); });
+        const readyHere = ready.filter(function (track) { return track.folder === activeFolder; });
+        document.getElementById("page-title").textContent = activeFolder;
+        document.getElementById("crumb-folder").textContent = activeFolder;
+        document.getElementById("stat-tracks").textContent = readyHere.length;
+        document.getElementById("stat-classes").textContent = classes.length;
+        const totalSeconds = readyHere.reduce(function (sum, track) { return sum + (track.duration || 0); }, 0);
+        document.getElementById("stat-time").textContent = Math.floor(totalSeconds / 60) + " min";
+        document.getElementById("count-penampilan").textContent = tracks.filter(function (track) { return track.folder === folders[0] && track.file; }).length;
+        document.getElementById("count-fashion").textContent = tracks.filter(function (track) { return track.folder === folders[1] && track.file; }).length;
+        document.getElementById("list-subtitle").textContent = readyHere.length + " tracks ready · " + classes.length + " classes in this folder";
+
+        if (!visibleTracks.length) {
+          rows.innerHTML = '<div class="empty-state"><strong>No matching classes</strong>Try another search to find a class or audio file.</div>';
+          return;
+        }
+        rows.innerHTML = visibleTracks.map(function (track, index) {
+          const isCurrent = currentTrack === track;
+          const coverClass = track.className.charCodeAt(1) % 3 === 0 ? "orange" : (track.className.charCodeAt(1) % 3 === 1 ? "purple" : "");
+          const name = track.file ? track.file.name.replace(/\.[^.]+$/, "") : "No media added";
+          const meta = track.file ? track.file.name : "Add a track for " + track.className;
+          const leading = track.file ? (isCurrent && !audio.paused ? icons.pause : icons.play) : icons.upload;
+          const duration = track.file ? formatTime(track.duration) : "—";
+          return '<div class="track-row' + (isCurrent ? " current" : "") + '" data-id="' + escapeHtml(track.id) + '">' +
+            '<span class="track-index">' + String(index + 1).padStart(2, "0") + '</span>' +
+            '<div class="track-main" data-play="' + escapeHtml(track.id) + '" title="' + (track.file ? "Play " + escapeHtml(name) : "Add media for " + track.className) + '">' +
+              '<div class="cover ' + coverClass + '">' + leading + '</div>' +
+              '<div class="track-info"><div class="track-name">' + escapeHtml(track.className) + (track.file ? " · " + escapeHtml(name) : "") + '</div><div class="track-file">' + escapeHtml(meta) + '</div></div>' +
+            '</div><span class="track-type">' + escapeHtml(track.folder) + '</span><span class="duration">' + duration + '</span>' +
+            '<div class="row-action"><button class="row-btn favorite' + (track.favorite ? " on" : "") + '" data-favorite="' + escapeHtml(track.id) + '" aria-label="' + (track.favorite ? "Remove favorite" : "Add favorite") + '" title="' + (track.favorite ? "Remove favorite" : "Add favorite") + '">' + icons.heart + '</button>' +
+            '<button class="row-btn" data-upload="' + escapeHtml(track.id) + '" aria-label="Add or replace media for ' + track.className + '" title="Add / replace media">' + icons.upload + '</button></div></div>';
+        }).join("");
+      }
+
+      function selectTrack(track, autoplay, silent) {
+        if (!track.file) {
+          if (silent) return;
+          pendingTrack = track;
+          fileInput.value = "";
+          fileInput.click();
+          return;
+        }
+        clearInterval(fadeTimer);
+        currentTrack = track;
+        audio.pause();
+        audio = isVideoFile(track.file) ? videoPlayer : audioPlayer;
+        videoPlayer.classList.toggle("video-active", audio === videoPlayer);
+        videoPlayer.setAttribute("aria-label", audio === videoPlayer ? track.file.name + " video preview" : "Video preview");
+        audio.src = track.url;
+        audio.volume = document.getElementById("volume").value;
+        document.getElementById("now-title").textContent = track.file.name.replace(/\.[^.]+$/, "");
+        document.getElementById("now-subtitle").textContent = track.className + " · " + track.folder;
+        document.getElementById("duration").textContent = formatTime(track.duration);
+        audio.load();
+        render();
+        if (autoplay) {
+          fadeInPlay();
+        }
+        if (!silent) writeSharedControl(autoplay);
+      }
+      let pendingTrack = null;
+
+      function playCurrent() {
+        if (!currentTrack) {
+          const first = tracks.find(function (track) { return track.folder === activeFolder && track.file; });
+          if (!first) { notify("Add an audio or MP4 file to this folder to start playback."); return; }
+          selectTrack(first, true);
+          return;
+        }
+        if (audio.paused) {
+          fadeInPlay();
+          writeSharedControl(true);
+        } else {
+          if (document.getElementById("fade-toggle").checked) fadeOutPause();
+          else {
+            audio.pause();
+            writeSharedControl(false);
+          }
+        }
+      }
+
+      function loadedTracks() {
+        return tracks.filter(function (track) { return track.folder === activeFolder && Boolean(track.file); });
+      }
+
+      function goToTrack(direction) {
+        const available = loadedTracks();
+        if (!available.length) { notify("Add media files to build your playlist."); return; }
+        let index = available.indexOf(currentTrack);
+        if (index < 0) index = direction > 0 ? -1 : 0;
+        let nextIndex;
+        if (isShuffled && available.length > 1) {
+          do { nextIndex = Math.floor(Math.random() * available.length); } while (nextIndex === index);
+        } else {
+          nextIndex = (index + direction + available.length) % available.length;
+        }
+        selectTrack(available[nextIndex], true);
+      }
+
+      function fadeOutPause() {
+        clearInterval(fadeTimer);
+        fadeTimer = null;
+        const initial = audio.volume;
+        const steps = 15;
+        let step = 0;
+        fadeTimer = setInterval(function () {
+          step += 1;
+          audio.volume = Math.max(0, initial * (1 - step / steps));
+          if (step >= steps) {
+            clearInterval(fadeTimer);
+            fadeTimer = null;
+            audio.pause();
+            audio.volume = document.getElementById("volume").value;
+            writeSharedControl(false);
+          }
+        }, fadeDuration / steps);
+      }
+
+      function fadeInPlay() {
+        clearInterval(fadeTimer);
+        fadeTimer = null;
+        const target = Number(document.getElementById("volume").value);
+        if (!document.getElementById("fade-toggle").checked || target === 0) {
+          audio.volume = target;
+          audio.play().catch(function () { notify("This audio format could not be played by your browser."); });
+          return;
+        }
+        audio.volume = 0;   
+        audio.play().then(function () {
+          let step = 0;
+          const steps = 15;
+          fadeTimer = setInterval(function () {
+            step += 1;
+            audio.volume = Math.min(target, target * step / steps);
+            if (step >= steps) {
+              clearInterval(fadeTimer);
+              fadeTimer = null;
+            }
+          }, fadeDuration / steps);
+        }).catch(function () { audio.volume = target; notify("This audio format could not be played by your browser."); });
+      }
+
+      function assignFiles(files, targetTrack) {
+        const mediaFiles = Array.from(files).filter(function (file) { return file.type.startsWith("audio/") || isVideoFile(file) || /\.(mp3|wav|m4a|ogg|aac|flac|aiff?)$/i.test(file.name); });
+        if (!mediaFiles.length) { notify("Choose an audio file or an MP4 video."); return; }
+        let assigned = 0;
+        mediaFiles.forEach(function (file, fileIndex) {
+          let target = targetTrack && fileIndex === 0 ? targetTrack : null;
+          if (!target) {
+            const match = file.name.match(/(?:^|[^a-z0-9])([89][a-g])(?:[^a-z0-9]|$)/i);
+            if (match) target = tracks.find(function (item) { return item.folder === activeFolder && item.className.toLowerCase() === match[1].toLowerCase(); });
+            if (!target) target = tracks.find(function (item) { return item.folder === activeFolder && !item.file; });
+          }
+          if (!target) return;
+          if (target.url && target.url.startsWith("blob:")) URL.revokeObjectURL(target.url);
+          target.file = file;
+          target.url = URL.createObjectURL(file);
+          target.cloudUrl = null;
+          target.storagePath = null;
+          target.duration = 0;
+          const probe = isVideoFile(file) ? document.createElement("video") : new Audio();
+          probe.preload = "metadata";
+          probe.src = target.url;
+          probe.addEventListener("loadedmetadata", function () {
+            target.duration = Number.isFinite(probe.duration) ? probe.duration : 0;
+            writeSharedTrack(target);
+            render();
+          }, { once: true });
+          assigned += 1;
+          if (roomId) uploadTrackToRoom(target, file);
+          if (targetTrack && fileIndex === 0) {
+            selectTrack(target, true);
+            targetTrack = null;
+          }
+        });
+        render();
+        const skipped = mediaFiles.length - assigned;
+        notify(assigned + " media " + (assigned === 1 ? "file added" : "files added") + (skipped ? " · " + skipped + " couldn't be assigned" : ""));
+      }
+
+      document.querySelectorAll(".nav-item").forEach(function (button) {
+        button.addEventListener("click", function () {
+          activeFolder = button.dataset.folder;
+          document.querySelectorAll(".nav-item").forEach(function (item) { item.classList.toggle("active", item === button); });
+          render();
+        });
+      });
+      document.getElementById("search").addEventListener("input", render);
+      document.getElementById("sort").addEventListener("change", function (event) { sortMode = event.target.value; render(); });
+      document.getElementById("add-audio").addEventListener("click", function () { pendingTrack = null; fileInput.value = ""; fileInput.click(); });
+      document.getElementById("browse-audio").addEventListener("click", function (event) { event.stopPropagation(); pendingTrack = null; fileInput.value = ""; fileInput.click(); });
+      document.getElementById("dropzone").addEventListener("click", function (event) {
+        if (event.target.closest("button")) return;
+        pendingTrack = null; fileInput.value = ""; fileInput.click();
+      });
+      document.getElementById("dropzone").addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileInput.click(); }
+      });
+      fileInput.addEventListener("change", function () {
+        assignFiles(fileInput.files, pendingTrack);
+        pendingTrack = null;
+      });
+      rows.addEventListener("click", function (event) {
+        const favoriteButton = event.target.closest("[data-favorite]");
+        if (favoriteButton) {
+          const track = tracks.find(function (item) { return item.id === favoriteButton.dataset.favorite; });
+          track.favorite = !track.favorite;
+          writeSharedFavorite(track);
+          render();
+          return;
+        }
+        const uploadButton = event.target.closest("[data-upload]");
+        if (uploadButton) {
+          pendingTrack = tracks.find(function (item) { return item.id === uploadButton.dataset.upload; });
+          fileInput.value = ""; fileInput.click();
+          return;
+        }
+        const playTarget = event.target.closest("[data-play]");
+        if (playTarget) {
+          const track = tracks.find(function (item) { return item.id === playTarget.dataset.play; });
+          if (track === currentTrack && !audio.paused) playCurrent();
+          else selectTrack(track, Boolean(track.file));
+        }
+      });
+
+      document.getElementById("play-pause").addEventListener("click", playCurrent);
+      document.getElementById("previous").addEventListener("click", function () { goToTrack(-1); });
+      document.getElementById("next").addEventListener("click", function () { goToTrack(1); });
+      document.getElementById("shuffle").addEventListener("click", function () {
+        isShuffled = !isShuffled;
+        this.classList.toggle("active", isShuffled);
+        writeSharedControl(!audio.paused);
+        notify(isShuffled ? "Shuffle is on" : "Shuffle is off");
+      });
+      document.getElementById("shuffle-all").addEventListener("click", function () {
+        const available = tracks.filter(function (track) { return track.folder === activeFolder && track.file; });
+        if (!available.length) { notify("Add audio files to this folder to shuffle."); return; }
+        isShuffled = true;
+        document.getElementById("shuffle").classList.add("active");
+        selectTrack(available[Math.floor(Math.random() * available.length)], true);
+      });
+      document.getElementById("repeat").addEventListener("click", function () {
+        repeatMode = (repeatMode + 1) % 3;
+        const button = this;
+        const labels = ["Repeat off", "Repeat all", "Repeat one"];
+        button.setAttribute("aria-label", labels[repeatMode]);
+        button.title = labels[repeatMode];
+        button.classList.toggle("active", repeatMode !== 0);
+        writeSharedControl(!audio.paused);
+        notify(labels[repeatMode]);
+      });
+      document.getElementById("volume").addEventListener("input", function () {
+        if (!fadeTimer) audio.volume = Number(this.value);
+      });
+      document.getElementById("volume").addEventListener("change", function () { writeSharedControl(!audio.paused); });
+      document.getElementById("seek").addEventListener("input", function () {
+        if (Number.isFinite(audio.duration)) audio.currentTime = (Number(this.value) / 1000) * audio.duration;
+      });
+      document.getElementById("seek").addEventListener("change", function () { writeSharedControl(!audio.paused); });
+      document.getElementById("fade-toggle").addEventListener("change", function () { writeSharedControl(!audio.paused); });
+      document.getElementById("help-button").addEventListener("click", function () {
+        notify("Shortcuts: Space play/pause · ← / → seek 5 seconds · N next track");
+      });
+      document.getElementById("room-button").addEventListener("click", startOrShareRoom);
+      const dropzone = document.getElementById("dropzone");
+      ["dragenter", "dragover"].forEach(function (name) {
+        dropzone.addEventListener(name, function (event) { event.preventDefault(); dropzone.classList.add("drag-over"); });
+      });
+      ["dragleave", "drop"].forEach(function (name) {
+        dropzone.addEventListener(name, function (event) { event.preventDefault(); dropzone.classList.remove("drag-over"); });
+      });
+      dropzone.addEventListener("drop", function (event) { assignFiles(event.dataTransfer.files, null); });
+      document.addEventListener("dragover", function (event) { event.preventDefault(); });
+      document.addEventListener("drop", function (event) {
+        event.preventDefault();
+        if (!dropzone.contains(event.target)) assignFiles(event.dataTransfer.files, null);
+      });
+
+      [audioPlayer, videoPlayer].forEach(function (player) {
+        player.addEventListener("play", function () {
+          if (player !== audio) return;
+          document.getElementById("play-icon").innerHTML = '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+          document.getElementById("play-pause").setAttribute("aria-label", "Pause");
+          render();
+        });
+        player.addEventListener("pause", function () {
+          if (player !== audio) return;
+          document.getElementById("play-icon").innerHTML = '<path d="M7 4.8c0-.76.83-1.23 1.49-.84l11.06 6.72a1.55 1.55 0 0 1 0 2.64L8.49 20.04A.98.98 0 0 1 7 19.2V4.8Z"/>';
+          document.getElementById("play-pause").setAttribute("aria-label", "Play");
+          render();
+        });
+        player.addEventListener("timeupdate", function () {
+          if (player !== audio) return;
+          document.getElementById("current-time").textContent = formatTime(player.currentTime);
+          if (Number.isFinite(player.duration) && player.duration > 0) document.getElementById("seek").value = String(Math.round(player.currentTime / player.duration * 1000));
+          if (document.getElementById("fade-toggle").checked && player.duration > 3 && !player.paused) {
+            const remaining = player.duration - player.currentTime;
+            if (remaining <= fadeDuration / 1000) player.volume = Number(document.getElementById("volume").value) * Math.max(0, remaining / (fadeDuration / 1000));
+          }
+        });
+        player.addEventListener("loadedmetadata", function () {
+          if (player !== audio) return;
+          document.getElementById("duration").textContent = formatTime(player.duration);
+          if (currentTrack) { currentTrack.duration = player.duration; render(); }
+        });
+        player.addEventListener("ended", function () {
+          if (player !== audio) return;
+          player.volume = Number(document.getElementById("volume").value);
+          if (roomConnected && activeControllerId && activeControllerId !== clientId) {
+            player.pause();
+            return;
+          }
+          if (repeatMode === 2) { player.currentTime = 0; fadeInPlay(); writeSharedControl(true); }
+          else if (repeatMode === 1 || loadedTracks().length > 1) goToTrack(1);
+          else { player.currentTime = 0; writeSharedControl(false); }
+        });
+        player.addEventListener("error", function () {
+          if (player === audio && currentTrack) notify("Couldn't play this file. Try a supported audio format.");
+        });
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.target.matches("input, textarea, select") || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.code === "Space") { event.preventDefault(); playCurrent(); }
+        if (event.key === "ArrowRight" && Number.isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, audio.currentTime + 5);
+        if (event.key === "ArrowLeft" && Number.isFinite(audio.duration)) audio.currentTime = Math.max(0, audio.currentTime - 5);
+        if (event.key.toLowerCase() === "n") goToTrack(1);
+      });
+      render();
+      const roomFromLink = new URLSearchParams(location.hash.slice(1)).get("room");
+      if (roomFromLink) {
+        connectToRoom(roomFromLink, false).catch(function (error) {
+          setSyncStatus("Setup needed", false);
+          notify(error.message);
+        });
+      }
+      setInterval(function () {
+        if (roomConnected && activeControllerId === clientId && currentTrack && !audio.paused) writeSharedControl(true);
+      }, 3000);
+    }());
+  </script>
+</body>
+</html>
